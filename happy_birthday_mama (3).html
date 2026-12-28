@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, Mama (Wajiha)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & DM Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Tone.js for gentle birthday chime -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"DM Sans"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF6F0',
+                        blush: '#F4DCD6',
+                        roseSoft: '#E8C1BC',
+                        gold: '#C6A36E',
+                        burgundy: '#6B2D3E',
+                        plum: '#4A1F2D',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            background-color: #FAF6F0;
+            color: #4A1F2D;
+            overflow-x: hidden;
+        }
+
+        /* Floating Rose Petals Canvas */
+        #petals-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: all 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 3D Flip Card Effect */
+        .flip-card {
+            perspective: 1000px;
+            height: 220px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Polaroid Card Hover */
+        .polaroid-card {
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+        .polaroid-card:hover {
+            transform: translateY(-6px) scale(1.015);
+            box-shadow: 0 20px 35px -10px rgba(74, 31, 45, 0.18);
+        }
+
+        /* Birthday Candle Flame */
+        .flame {
+            width: 14px;
+            height: 26px;
+            background: radial-gradient(ellipse at bottom, #FFF7CC 0%, #FFB703 45%, #FB8500 80%, transparent 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 18px 4px rgba(255, 183, 3, 0.65);
+            animation: flicker 0.18s infinite alternate;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .flame.out {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.1);
+            animation: none;
+        }
+        @keyframes flicker {
+            0% { transform: translateX(-50%) scale(1) rotate(-2deg); }
+            100% { transform: translateX(-50%) scale(1.08) rotate(2deg); }
+        }
+
+        /* Spinning Vinyl Record */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .vinyl-spin {
+            animation: spin-slow 4s linear infinite;
+        }
+        .vinyl-paused {
+            animation-play-state: paused;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased relative selection:bg-blush selection:text-plum pb-28 sm:pb-24">
+
+    <!-- Floating Rose Petals Canvas -->
+    <canvas id="petals-canvas" aria-hidden="true"></canvas>
+
+    <!-- Direct Local Audio Element for Total Eclipse of the Heart -->
+    <audio id="bg-music" src="song.mp3" loop preload="auto"></audio>
+
+    <!-- Custom Lightbox Modal -->
+    <div id="lightbox" class="fixed inset-0 bg-plum/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="closeLightbox()">
+        <div class="relative max-w-3xl w-full bg-cream rounded-2xl overflow-hidden shadow-2xl p-3 sm:p-4" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-cream/90 text-plum hover:bg-burgundy hover:text-white flex items-center justify-center shadow-md transition font-bold text-lg" aria-label="Close modal">
+                &times;
+            </button>
+            <img id="lightbox-img" src="" alt="Enlarged memory" class="w-full max-h-[75vh] object-contain rounded-xl bg-blush/20">
+            <p id="lightbox-caption" class="font-serif italic text-center text-burgundy text-lg mt-4 mb-2 px-2"></p>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-full bg-plum text-cream text-sm font-medium shadow-xl border border-gold/40 transition-all duration-300"></div>
+
+    <!-- Floating Bottom-Right Vinyl Music Player Widget -->
+    <div id="music-widget" class="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] max-w-[330px] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gold/40 overflow-hidden">
+        <div class="flex items-center gap-3 p-3">
+            <!-- Spinning Vinyl Disc -->
+            <div id="vinyl-disc" class="w-12 h-12 rounded-full bg-gradient-to-br from-plum via-burgundy to-plum border-2 border-gold/70 shadow-md flex items-center justify-center shrink-0 vinyl-spin vinyl-paused cursor-pointer" onclick="toggleMusicPlay()" title="Play / Pause">
+                <div class="w-4 h-4 rounded-full bg-blush border border-gold flex items-center justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-plum"></div>
+                </div>
+            </div>
+
+            <!-- Track Info -->
+            <div class="min-w-0 flex-1">
+                <p class="font-serif font-bold text-plum text-sm truncate leading-tight">Total Eclipse of the Heart</p>
+                <p class="text-xs text-burgundy/80 truncate mt-0.5">Bonnie Tyler</p>
+                <p id="player-status" class="text-[10px] uppercase tracking-wider text-gold font-semibold mt-0.5">Paused • Tap Play</p>
+            </div>
+
+            <!-- Mute / Unmute Button -->
+            <button id="mute-btn" onclick="toggleMute()" class="w-9 h-9 rounded-full bg-blush/50 text-plum hover:bg-blush flex items-center justify-center transition shrink-0" aria-label="Mute or Unmute" title="Mute / Unmute">
+                <svg id="icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="icon-vol-off" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+
+            <!-- Play / Pause Button -->
+            <button id="play-pause-btn" onclick="toggleMusicPlay()" class="w-10 h-10 rounded-full bg-burgundy text-cream hover:bg-plum flex items-center justify-center shadow-md transition shrink-0" aria-label="Play or Pause Music">
+                <svg id="icon-play" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <header class="relative z-10 min-h-[90vh] flex flex-col items-center justify-center text-center px-6 py-20 overflow-hidden">
+        <!-- Decorative Gold Ring Background -->
+        <div class="absolute w-[340px] h-[340px] sm:w-[560px] sm:h-[560px] rounded-full border border-gold/25 -z-10 animate-pulse" style="animation-duration: 6s;"></div>
+        <div class="absolute w-[280px] h-[280px] sm:w-[460px] sm:h-[460px] rounded-full border border-roseSoft/40 -z-10"></div>
+
+        <!-- Date Badge -->
+        <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-gold/40 text-burgundy text-xs sm:text-sm font-medium tracking-widest uppercase shadow-sm mb-8">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            December 28, 2026
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+        </div>
+
+        <h1 class="font-serif text-5xl sm:text-7xl md:text-8xl font-bold text-plum tracking-tight leading-tight mb-6">
+            Happy Birthday,<br>
+            <span class="italic font-normal text-burgundy">Mama</span>
+        </h1>
+
+        <p class="max-w-2xl text-base sm:text-xl text-plum/80 font-light leading-relaxed mb-10">
+            Celebrating <span class="font-semibold text-burgundy">Wajiha</span> — made with all my love from your son, <span class="font-medium text-plum">Aisam</span>.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+            <button onclick="celebrateAndScroll()" class="px-8 py-4 rounded-full bg-burgundy text-cream font-medium shadow-lg hover:bg-plum hover:shadow-xl transform hover:-translate-y-0.5 transition duration-300 flex items-center gap-2">
+                <span>🎉</span> Pop Confetti &amp; Play Song
+            </button>
+            <a href="#gallery" class="px-8 py-4 rounded-full bg-white/80 border border-gold/50 text-plum font-medium hover:bg-blush/40 transition duration-300">
+                View Our Memories
+            </a>
+        </div>
+    </header>
+
+    <!-- Heartfelt Birthday Letter -->
+    <section id="letter" class="relative z-10 max-w-4xl mx-auto px-6 py-20 reveal">
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl border border-gold/30 p-8 sm:p-14 relative overflow-hidden">
+            <!-- Subtle corner accents -->
+            <div class="absolute top-0 left-0 w-24 h-24 border-t-4 border-l-4 border-gold/40 rounded-tl-3xl pointer-events-none"></div>
+            <div class="absolute bottom-0 right-0 w-24 h-24 border-b-4 border-r-4 border-gold/40 rounded-br-3xl pointer-events-none"></div>
+
+            <div class="text-center mb-10">
+                <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold mb-2">A Note From Your Son</p>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-plum">Dearest Mama,</h2>
+            </div>
+
+            <div class="space-y-6 text-plum/85 text-base sm:text-lg leading-relaxed font-light">
+                <p>
+                    Happy Birthday! Today is all about celebrating you — the woman who holds everything together with so much grace, strength, and warmth. I don't think I say it nearly enough, but I am endlessly grateful that I get to call you my Mama.
+                </p>
+                <p>
+                    Thank you for always being in my corner, no matter what I'm doing. Whether it's giving me the most practical, grounded advice on school and life, cheering me on through every challenge, or supporting my interests and ideas, you always believe in what I can build and become.
+                </p>
+                <p>
+                    Thank you for keeping me grounded with your love, your patience, warm cups of chai, amazing home-cooked food, and endless care. You have a way of turning any house into the warmest home, and every conversation with you makes things feel clearer and lighter.
+                </p>
+                <p>
+                    I pray this new year brings you boundless health, peace, laughter, and every single joy your heart deserves. You deserve the world and more, Mama.
+                </p>
+            </div>
+
+            <div class="mt-10 pt-8 border-t border-roseSoft/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="font-serif italic text-xl text-burgundy">With all my love, always,</p>
+                    <p class="font-semibold text-plum text-lg mt-1">Aisam</p>
+                </div>
+                <div class="text-3xl">❤️</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Photo Gallery ("Our Memories") using exact relative filenames photo1.jpeg - photo6.jpeg -->
+    <section id="gallery" class="relative z-10 max-w-6xl mx-auto px-6 py-20 reveal">
+        <div class="text-center mb-14">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold mb-2">Captured Moments</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-bold text-plum">Our Memories</h2>
+            <p class="text-plum/70 mt-3 max-w-xl mx-auto">Tap any photo to zoom in and relive the memory.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Photo 1 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo1.jpeg', 'Radiant in your red embroidered outfit surrounded by warm fairy lights ✨')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo1.jpeg" alt="Mama in red embroidered outfit with warm fairy lights" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Radiant in red &amp; warm fairy lights ✨</p>
+            </div>
+
+            <!-- Photo 2 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo2.jpeg', 'Effortless elegance in black with mehndi & bangles 💜')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo2.jpeg" alt="Mama in black outfit with mehndi and bangles" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Grace in black, mehndi &amp; bangles 💜</p>
+            </div>
+
+            <!-- Photo 3 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo3.jpeg', 'Our unforgettable mountain river trip together! 🌊')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo3.jpeg" alt="Mountain river trip together" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Mountain river trip together 🌊</p>
+            </div>
+
+            <!-- Photo 4 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo4.jpeg', 'The warmest smile in soft pastel pink 🌸')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo4.jpeg" alt="Mama smiling in soft pink outfit" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Warmest smile in soft pink 🌸</p>
+            </div>
+
+            <!-- Photo 5 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo5.jpeg', 'Looking iconic in maroon at Pine View Hotel 🌲')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo5.jpeg" alt="Mama at Pine View Hotel in maroon" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Pine View Hotel in maroon 🌲</p>
+            </div>
+
+            <!-- Photo 6 -->
+            <div class="polaroid-card bg-white p-3 pb-5 rounded-2xl shadow-md border border-roseSoft/40 cursor-pointer group" onclick="openLightbox('photo6.jpeg', 'My favorite selfie — yellow & black shalwar kameez together 💛')">
+                <div class="aspect-[4/5] w-full overflow-hidden rounded-xl bg-blush/25">
+                    <img src="photo6.jpeg" alt="Yellow outfit and black shalwar kameez selfie together" class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-105">
+                </div>
+                <p class="font-serif italic text-center text-burgundy mt-4 text-base px-2">Our favorite selfie together 💛</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Relationship Quiz -->
+    <section id="quiz" class="relative z-10 max-w-3xl mx-auto px-6 py-20 reveal">
+        <div class="text-center mb-10">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold mb-2">A Little Fun</p>
+            <h2 class="font-serif text-3xl sm:text-5xl font-bold text-plum">How Well Do We Know Each Other?</h2>
+        </div>
+
+        <div class="bg-white/95 rounded-3xl shadow-xl border border-gold/30 p-8 sm:p-10">
+            <div id="quiz-progress" class="flex items-center justify-between text-xs uppercase tracking-widest text-gold font-semibold mb-4">
+                <span id="question-counter">Question 1 of 4</span>
+                <span id="score-counter">Score: 0</span>
+            </div>
+
+            <div class="w-full bg-blush/40 rounded-full h-2 mb-8">
+                <div id="progress-bar" class="bg-burgundy h-2 rounded-full transition-all duration-500" style="width: 25%;"></div>
+            </div>
+
+            <div id="quiz-content">
+                <h3 id="question-text" class="font-serif text-2xl sm:text-3xl text-plum mb-6 leading-snug"></h3>
+                <div id="options-container" class="space-y-3"></div>
+                <p id="feedback-text" class="mt-6 text-sm sm:text-base font-medium min-h-[24px] text-burgundy"></p>
+                <button id="next-btn" onclick="nextQuestion()" class="hidden mt-6 px-6 py-3 rounded-full bg-burgundy text-cream font-medium hover:bg-plum transition">
+                    Next Question &rarr;
+                </button>
+            </div>
+
+            <div id="quiz-result" class="hidden text-center py-6">
+                <div class="text-5xl mb-4">🏆</div>
+                <h3 class="font-serif text-3xl text-plum font-bold mb-2">You Scored <span id="final-score"></span> / 4!</h3>
+                <p id="result-message" class="text-plum/80 text-lg mb-6 max-w-md mx-auto"></p>
+                <button onclick="restartQuiz()" class="px-7 py-3 rounded-full border border-gold text-burgundy font-medium hover:bg-blush/40 transition">
+                    Play Again
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Flip Cards ("Things I Love About You, Mama") -->
+    <section id="reasons" class="relative z-10 max-w-6xl mx-auto px-6 py-20 reveal">
+        <div class="text-center mb-14">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold mb-2">Tap To Flip</p>
+            <h2 class="font-serif text-3xl sm:text-5xl font-bold text-plum">Things I Love About You, Mama</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Card 1 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">🛡️</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">Unconditional Support</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">No matter the challenge, knowing you're always in my corner gives me the confidence to take on anything.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">💡</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">The Best Advisor</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">Your practical wisdom on school, life, and everything in between never misses.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">☕</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">Warm Chai &amp; Talks</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">Nothing beats sitting down with you over chai and talking through life.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">🏡</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">Warmest Home</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">Home isn't just a place — it's wherever you are, with your care, laughter, and amazing home-cooked food.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">📣</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">My Biggest Cheerleader</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">Every small win feels huge because of how proud and excited you get celebrating it with me.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front bg-white border border-gold/40 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                        <span class="text-3xl mb-3">👑</span>
+                        <h3 class="font-serif text-2xl text-plum font-semibold">One of a Kind</h3>
+                        <p class="text-xs text-gold uppercase tracking-widest mt-3">Tap to reveal</p>
+                    </div>
+                    <div class="flip-card-back bg-burgundy text-cream shadow-md flex items-center justify-center p-6 text-center">
+                        <p class="text-sm sm:text-base leading-relaxed font-light">Strong, kind, stylish, and endlessly loving. There is truly no one like you, Mama.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Virtual Birthday Cake -->
+    <section id="wish" class="relative z-10 max-w-3xl mx-auto px-6 py-20 text-center reveal">
+        <div class="bg-white/95 rounded-3xl shadow-xl border border-gold/30 p-8 sm:p-14">
+            <p class="text-xs uppercase tracking-[0.25em] text-gold font-semibold mb-2">Close Your Eyes</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-plum mb-10">Make a Birthday Wish</h2>
+
+            <!-- CSS Animated Birthday Cake -->
+            <div class="relative mx-auto w-56 h-44 flex flex-col items-center justify-end mb-8 cursor-pointer" onclick="blowCandles()" title="Tap to blow out the candles">
+                <!-- Candles -->
+                <div class="flex gap-8 mb-[-4px] z-10">
+                    <div class="relative w-3 h-10 bg-gradient-to-b from-blush to-gold rounded-t-sm">
+                        <div class="flame" id="flame-1"></div>
+                    </div>
+                    <div class="relative w-3 h-12 bg-gradient-to-b from-roseSoft to-burgundy rounded-t-sm -mt-2">
+                        <div class="flame" id="flame-2"></div>
+                    </div>
+                    <div class="relative w-3 h-10 bg-gradient-to-b from-blush to-gold rounded-t-sm">
+                        <div class="flame" id="flame-3"></div>
+                    </div>
+                </div>
+                <!-- Top Cake Layer -->
+                <div class="w-36 h-14 bg-blush rounded-t-2xl border-b-4 border-roseSoft relative shadow-inner flex justify-around items-start overflow-hidden">
+                    <div class="w-5 h-5 bg-white/80 rounded-b-full"></div>
+                    <div class="w-6 h-7 bg-white/80 rounded-b-full"></div>
+                    <div class="w-5 h-4 bg-white/80 rounded-b-full"></div>
+                    <div class="w-6 h-6 bg-white/80 rounded-b-full"></div>
+                </div>
+                <!-- Bottom Cake Layer -->
+                <div class="w-48 h-16 bg-burgundy rounded-t-xl relative shadow-md flex items-center justify-center">
+                    <div class="w-full h-2 bg-gold/70"></div>
+                </div>
+                <!-- Plate -->
+                <div class="w-56 h-3 bg-gold/40 rounded-full shadow-sm"></div>
+            </div>
+
+            <button id="wish-btn" onclick="blowCandles()" class="px-8 py-4 rounded-full bg-burgundy text-cream font-medium shadow-lg hover:bg-plum transform hover:-translate-y-0.5 transition duration-300">
+                ✨ Blow Out the Candles
+            </button>
+
+            <p id="wish-message" class="hidden mt-8 font-serif italic text-xl sm:text-2xl text-burgundy leading-relaxed">
+                Happy Birthday, Mama! May every single wish in your heart come true this year and always. Love you endlessly!
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative z-10 text-center py-12 px-6 border-t border-roseSoft/40 text-plum/70 text-sm">
+        <p class="font-serif italic text-lg text-burgundy mb-1">Celebrating Wajiha — December 28, 2026</p>
+        <p>Made with love by Aisam</p>
+    </footer>
+
+    <script>
+        // --- 0. Toast Notification Helper ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- 1. Floating Rose Petals Canvas ---
+        (function initPetalsCanvas() {
+            const canvas = document.getElementById('petals-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, petals = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            const count = 24;
+            for (let i = 0; i < count; i++) {
+                petals.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 8 + 7,
+                    speedY: Math.random() * 0.8 + 0.4,
+                    speedX: Math.random() * 0.6 - 0.3,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.02,
+                    opacity: Math.random() * 0.4 + 0.3
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+                petals.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX + Math.sin(p.angle) * 0.3;
+                    p.angle += p.spin;
+                    if (p.y > height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.globalAlpha = p.opacity;
+                    ctx.fillStyle = '#E8C1BC';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
+
+        // --- 2. Scroll Reveal Observer ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // --- 3. Local MP3 Music Player (song.mp3) ---
+        const bgMusic = document.getElementById('bg-music');
+        let isPlaying = false;
+
+        function setPlayerUI(playing, statusText) {
+            isPlaying = playing;
+            const vinyl = document.getElementById('vinyl-disc');
+            const playIcon = document.getElementById('icon-play');
+            const pauseIcon = document.getElementById('icon-pause');
+            const status = document.getElementById('player-status');
+
+            if (playing) {
+                vinyl.classList.remove('vinyl-paused');
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+            } else {
+                vinyl.classList.add('vinyl-paused');
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+            if (statusText) status.textContent = statusText;
+        }
+
+        function toggleMusicPlay() {
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => {
+                    setPlayerUI(true, bgMusic.muted ? 'Playing (Muted)' : 'Playing • song.mp3');
+                }).catch(() => {
+                    showToast('Make sure song.mp3 is in the same folder!');
+                });
+            } else {
+                bgMusic.pause();
+                setPlayerUI(false, 'Paused • Tap Play');
+            }
+        }
+
+        function toggleMute() {
+            bgMusic.muted = !bgMusic.muted;
+            document.getElementById('icon-vol-on').classList.toggle('hidden', bgMusic.muted);
+            document.getElementById('icon-vol-off').classList.toggle('hidden', !bgMusic.muted);
+            if (isPlaying) {
+                setPlayerUI(true, bgMusic.muted ? 'Playing (Muted)' : 'Playing • song.mp3');
+            }
+        }
+
+        // --- 4. Confetti ---
+        function fireConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#6B2D3E', '#C6A36E', '#F4DCD6', '#E8C1BC', '#FAF6F0']
+                });
+            }
+        }
+
+        function celebrateAndScroll() {
+            fireConfetti();
+            if (bgMusic.paused) {
+                toggleMusicPlay();
+            }
+            document.getElementById('letter').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- 5. Lightbox Modal ---
+        function openLightbox(src, caption) {
+            const lightbox = document.getElementById('lightbox');
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-caption').textContent = caption;
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.add('hidden');
+            lightbox.classList.remove('flex');
+        }
+
+        // --- 6. Interactive Relationship Quiz (4 Sweet & Funny Questions) ---
+        const quizData = [
+            {
+                question: "What's the best kind of advice Mama always gives Aisam?",
+                options: [
+                    "Practical, grounded advice on school and life",
+                    "Random guesses",
+                    "Just saying \"figure it out\""
+                ],
+                correct: 0,
+                feedback: "Spot on! Your wisdom always keeps me on the right track. ❤️"
+            },
+            {
+                question: "What warm drink makes every conversation with Mama even better?",
+                options: ["A fresh cup of chai", "Iced water", "Soda"],
+                correct: 0,
+                feedback: "Nothing beats chai and good talks with Mama. ☕"
+            },
+            {
+                question: "What's the absolute best food in the world?",
+                options: ["Mama's home-cooked food", "Fast food", "Instant noodles"],
+                correct: 0,
+                feedback: "No restaurant can ever compete with your cooking! 🍲"
+            },
+            {
+                question: "Where is Aisam's true home?",
+                options: ["Wherever Mama is", "Just a building", "Nowhere special"],
+                correct: 0,
+                feedback: "Home is wherever you are, Mama. ❤️"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizData[currentQuestion];
+            document.getElementById('question-counter').textContent = `Question ${currentQuestion + 1} of ${quizData.length}`;
+            document.getElementById('score-counter').textContent = `Score: ${score}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('feedback-text').textContent = '';
+            document.getElementById('next-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.className = "w-full text-left px-5 py-4 rounded-xl border border-roseSoft/70 bg-cream/60 hover:bg-blush/50 text-plum transition font-medium";
+                btn.onclick = () => selectAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(idx, btn) {
+            if (answered) return;
+            answered = true;
+            const q = quizData[currentQuestion];
+            const buttons = document.getElementById('options-container').querySelectorAll('button');
+            buttons.forEach(b => b.classList.remove('hover:bg-blush/50'));
+
+            if (idx === q.correct) {
+                score++;
+                btn.classList.remove('bg-cream/60', 'border-roseSoft/70');
+                btn.classList.add('bg-burgundy', 'text-cream', 'border-burgundy');
+                document.getElementById('feedback-text').textContent = q.feedback;
+                fireConfetti();
+            } else {
+                btn.classList.add('bg-roseSoft/50', 'border-burgundy/40');
+                buttons[q.correct].classList.remove('bg-cream/60');
+                buttons[q.correct].classList.add('bg-burgundy/20', 'border-burgundy', 'font-semibold');
+                document.getElementById('feedback-text').textContent = `Close! The right answer is: ${q.options[q.correct]}`;
+            }
+
+            document.getElementById('score-counter').textContent = `Score: ${score}`;
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.textContent = currentQuestion === quizData.length - 1 ? "See My Score →" : "Next Question →";
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('quiz-content').classList.add('hidden');
+                document.getElementById('quiz-progress').classList.add('hidden');
+                document.getElementById('quiz-result').classList.remove('hidden');
+                document.getElementById('final-score').textContent = score;
+
+                const msg = score === 4
+                    ? "Perfect 4/4! Nobody knows our bond better than we do. Love you, Mama!"
+                    : score >= 2
+                    ? "Amazing score! You definitely know your son well, Mama!"
+                    : "Haha, we'll call that a tie — happy birthday anyway, Mama!";
+                document.getElementById('result-message').textContent = msg;
+                fireConfetti();
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('quiz-content').classList.remove('hidden');
+            document.getElementById('quiz-progress').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            loadQuestion();
+        }
+
+        // --- 7. Blow Out Birthday Candles ---
+        function blowCandles() {
+            document.getElementById('flame-1').classList.add('out');
+            document.getElementById('flame-2').classList.add('out');
+            document.getElementById('flame-3').classList.add('out');
+            document.getElementById('wish-btn').classList.add('hidden');
+            document.getElementById('wish-message').classList.remove('hidden');
+            fireConfetti();
+            setTimeout(fireConfetti, 350);
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -10;
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C4", "8n", now);
+                    synth.triggerAttackRelease("C4", "8n", now + 0.25);
+                    synth.triggerAttackRelease("D4", "4n", now + 0.5);
+                    synth.triggerAttackRelease("C4", "4n", now + 0.9);
+                    synth.triggerAttackRelease("F4", "4n", now + 1.3);
+                    synth.triggerAttackRelease("E4", "2n", now + 1.7);
+                }
+            } catch (e) {}
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            loadQuestion();
+            setTimeout(fireConfetti, 600);
+        };
+    </script>
+</body>
+</html>
